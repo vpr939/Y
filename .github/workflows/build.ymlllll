@@ -1,21 +1,20 @@
-name: Build APK
+name: APK
 on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Unpack
+        run: for f in *.zip; do if [ -f "$f" ]; then unzip -oq "$f"; fi; done
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: android-actions/setup-android@v3
+        with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.7
-      - run: unzip -q ./*.zip
-      - run: cd BarrelBot && gradle assembleDebug --no-daemon
+        with: { gradle-version: '8.7' }
+      - name: Build
+        run: |
+          f=$(find . -name 'settings.gradle*' | head -n 1)
+          if [ -z "$f" ]; then echo "Проект не найден"; ls -R; exit 1; fi
+          gradle -p "$(dirname "$f")" assembleDebug
       - uses: actions/upload-artifact@v4
-        with:
-          name: BarrelBot-apk
-          path: BarrelBot/app/build/outputs/apk/debug/app-debug.apk
+        with: { name: apk, path: '**/build/outputs/apk/debug/*.apk' }
